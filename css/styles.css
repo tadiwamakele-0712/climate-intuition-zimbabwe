@@ -259,37 +259,35 @@ p {
 
 .nav-toggle {
   display: inline-flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 1px solid var(--border);
   border-radius: 0.55rem;
-  background: transparent;
-  padding: 0.5rem;
+  background: var(--surface-solid);
+  color: var(--brand-text);
+  padding: 0;
   cursor: pointer;
   flex-shrink: 0;
 }
 
-.nav-toggle span {
+.nav-toggle svg {
+  width: 1.35rem;
+  height: 1.35rem;
   display: block;
-  height: 2px;
-  margin: 3px 0;
-  background: var(--brand-text);
-  border-radius: 2px;
-  transition: transform 0.25s var(--ease), opacity 0.2s ease;
 }
 
-.nav-toggle[aria-expanded="true"] span:nth-child(1) {
-  transform: translateY(8px) rotate(45deg);
+.nav-toggle .icon-close {
+  display: none;
 }
 
-.nav-toggle[aria-expanded="true"] span:nth-child(2) {
-  opacity: 0;
+.nav-toggle[aria-expanded="true"] .icon-menu {
+  display: none;
 }
 
-.nav-toggle[aria-expanded="true"] span:nth-child(3) {
-  transform: translateY(-8px) rotate(-45deg);
+.nav-toggle[aria-expanded="true"] .icon-close {
+  display: block;
 }
 
 .site-nav {
