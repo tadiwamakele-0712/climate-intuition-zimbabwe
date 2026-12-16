@@ -6,7 +6,7 @@
   const form = document.querySelector("#contact-form");
   const status = document.querySelector("#form-status");
   const year = document.querySelector("#year");
-  const revealItems = document.querySelectorAll(".work-item, .objective-item");
+  const revealItems = document.querySelectorAll(".work-item, .objective-item, .news-item");
   const root = document.documentElement;
 
   if (year) {
