@@ -6,7 +6,7 @@
   const form = document.querySelector("#contact-form");
   const status = document.querySelector("#form-status");
   const year = document.querySelector("#year");
-  const revealItems = document.querySelectorAll(".work-item, .objective-item, .news-item");
+  const newsList = document.querySelector("#news-list");
   const root = document.documentElement;
 
   if (year) {
@@ -76,26 +76,127 @@
     });
   }
 
-  if ("IntersectionObserver" in window && revealItems.length) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.2, rootMargin: "0px 0px -40px 0px" }
-    );
+  const observeReveal = (items) => {
+    if (!items.length) return;
 
-    revealItems.forEach((item, index) => {
-      item.style.transitionDelay = `${(index % 4) * 80}ms`;
-      observer.observe(item);
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.2, rootMargin: "0px 0px -40px 0px" }
+      );
+
+      items.forEach((item, index) => {
+        item.style.transitionDelay = `${(index % 4) * 80}ms`;
+        observer.observe(item);
+      });
+    } else {
+      items.forEach((item) => item.classList.add("is-visible"));
+    }
+  };
+
+  observeReveal(document.querySelectorAll(".work-item, .objective-item"));
+
+  const escapeHtml = (value) =>
+    String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const formatNewsDate = (value) => {
+    const date = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return value;
+    return date.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
     });
-  } else {
-    revealItems.forEach((item) => item.classList.add("is-visible"));
-  }
+  };
+
+  const renderNews = (items) => {
+    if (!newsList) return;
+
+    if (!items.length) {
+      newsList.innerHTML = "<p class=\"news-loading\">No updates published yet.</p>";
+      return;
+    }
+
+    newsList.innerHTML = items
+      .map(
+        (item) => `
+          <article class="news-item">
+            <time class="news-date" datetime="${escapeHtml(item.date)}">${escapeHtml(formatNewsDate(item.date))}</time>
+            <div>
+              <h3>${escapeHtml(item.title)}</h3>
+              <p>${escapeHtml(item.summary)}</p>
+            </div>
+          </article>
+        `
+      )
+      .join("");
+
+    observeReveal(newsList.querySelectorAll(".news-item"));
+  };
+
+  const applySiteContent = (site) => {
+    if (!site) return;
+
+    document.querySelectorAll("[data-cms=\"organisation\"]").forEach((el) => {
+      el.textContent = site.organisation || el.textContent;
+    });
+
+    document.querySelectorAll("[data-cms=\"address\"]").forEach((el) => {
+      el.textContent = site.address || el.textContent;
+    });
+
+    document.querySelectorAll("[data-cms=\"focus\"]").forEach((el) => {
+      el.textContent = site.focus || el.textContent;
+    });
+
+    document.querySelectorAll("[data-cms=\"phone-link\"]").forEach((el) => {
+      if (site.phone) el.setAttribute("href", `tel:${site.phone}`);
+      if (site.phone_display) el.textContent = site.phone_display;
+    });
+
+    document.querySelectorAll("[data-cms=\"whatsapp-link\"]").forEach((el) => {
+      if (site.whatsapp) el.setAttribute("href", `https://wa.me/${site.whatsapp}`);
+    });
+  };
+
+  const loadCmsContent = async () => {
+    try {
+      const [newsRes, siteRes] = await Promise.all([
+        fetch(`content/news.json?v=${Date.now()}`, { cache: "no-store" }),
+        fetch(`content/site.json?v=${Date.now()}`, { cache: "no-store" }),
+      ]);
+
+      if (newsRes.ok) {
+        const newsData = await newsRes.json();
+        const items = Array.isArray(newsData.items) ? newsData.items : [];
+        items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        renderNews(items);
+      } else if (newsList) {
+        newsList.innerHTML = "<p class=\"news-loading\">Unable to load updates right now.</p>";
+      }
+
+      if (siteRes.ok) {
+        applySiteContent(await siteRes.json());
+      }
+    } catch (_) {
+      if (newsList) {
+        newsList.innerHTML = "<p class=\"news-loading\">Unable to load updates right now.</p>";
+      }
+    }
+  };
+
+  loadCmsContent();
 
   if (form && status) {
     form.addEventListener("submit", (event) => {
