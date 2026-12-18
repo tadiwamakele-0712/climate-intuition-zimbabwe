@@ -101,7 +101,7 @@
     }
   };
 
-  observeReveal(document.querySelectorAll(".work-item, .objective-item"));
+  observeReveal(document.querySelectorAll(".info-card, .gallery-item"));
 
   const escapeHtml = (value) =>
     String(value)
